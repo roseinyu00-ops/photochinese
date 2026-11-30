@@ -8752,11 +8752,18 @@ window.addEventListener("keydown", function(event) {
       quizStarted=true;
       feedback.textContent='Пиши черты по очереди. Следи за направлением и порядком.';
       writingQuiz.quiz({
+        // Не пропускаем ошибочную черту автоматически: порядок обязателен.
+        markStrokeCorrectAfterMisses:false,
+        acceptBackwardsStrokes:false,
+        leniency:0.75,
+        showHintAfterMisses:3,
+        highlightOnComplete:true,
         onComplete:()=>{
           feedback.textContent='Отлично! Практика для '+writingCharacter+' завершена. Правильных черт: '+writingStrokeCount+'/'+writingStrokeCount+'. Можешь повторить ещё раз или выбрать другой знак.';
         },
-        onMistake:()=>{
-          feedback.textContent='Попробуй ещё раз: проверь направление и место начала черты.';
+        onMistake:stroke=>{
+          const strokeNum=stroke && Number.isFinite(stroke.strokeNum)?stroke.strokeNum:null;
+          feedback.textContent=strokeNum===null?'Не засчитано. Проверь порядок, направление и форму черты.':'Пока неверно: нужна черта '+(strokeNum+1)+'. Проверь её порядок, направление и форму.';
         },
         onCorrectStroke:stroke=>{
           const strokeNum=stroke && Number.isFinite(stroke.strokeNum)?stroke.strokeNum:null;
