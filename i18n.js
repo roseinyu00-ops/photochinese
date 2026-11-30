@@ -3789,6 +3789,16 @@
   "мы": "we; us",
   "хороший; хорошо": "good; well",
   "тоже; также": "also; too"
+  "Привет! Добро пожаловать в PhotoChinese": "Hi! Welcome to PhotoChinese",
+  "Здесь китайский становится понятнее шаг за шагом: разбирай иероглифы, учись писать их и постепенно расширяй словарный запас.": "Learn Chinese step by step: explore characters, practise writing them, and gradually build your vocabulary.",
+  "Изучай иероглифы": "Explore Chinese characters",
+  "Смотри пиньинь, значения, ключи и состав символов.": "See pinyin, meanings, radicals, and character components.",
+  "Тренируйся и проходи HSK": "Practise and prepare for HSK",
+  "Практикуй написание, грамматику и лексику на своём уровне.": "Practise handwriting, grammar, and vocabulary at your level.",
+  "Собирай свой словарь": "Build your own dictionary",
+  "Сохраняй слова и возвращайся к ним во время повторения.": "Save words and revisit them during review.",
+  "Начать изучение": "Start learning",
+  "Позже": "Maybe later",
 });
   const reverse = Object.fromEntries(Object.entries(translations).map(([ru,en]) => [en,ru]));
   const normalize = value => String(value ?? '').replace(/\s+/g,' ').trim();
