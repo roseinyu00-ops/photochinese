@@ -16,7 +16,7 @@
 <meta property="og:description" content="Твой уютный помощник в изучении китайского языка. Распознавай иероглифы, изучай пиньинь и запоминай новые слова.">
 <meta property="og:url" content="https://roseinyu00-ops.github.io/photochinese/">
 <meta name="twitter:card" content="summary">
-  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
   <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
@@ -5093,14 +5093,24 @@ async function loadCharacterStructureData(){
  }
 }
 const strokeDataPromises=Object.create(null);
+const STROKE_DATA_URL='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
 function loadStrokeData(ch){
  if(!window.HanziWriter || !HanziWriter.loadCharacterData) return Promise.resolve(null);
  if(!strokeDataPromises[ch]){
-  strokeDataPromises[ch]=HanziWriter.loadCharacterData(ch).catch(error=>{
-   delete strokeDataPromises[ch];
-   console.warn('Не удалось загрузить данные черт для '+ch,error);
-   return null;
-  });
+  strokeDataPromises[ch]=fetch(STROKE_DATA_URL+encodeURIComponent(ch)+'.json',{cache:'force-cache'})
+   .then(response=>{
+    if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке данных черт');
+    return response.json();
+   })
+   .then(data=>{
+    if(!data || !Array.isArray(data.strokes) || !data.strokes.length) throw new Error('В ответе нет данных о чертах');
+    return data;
+   })
+   .catch(error=>{
+    delete strokeDataPromises[ch];
+    console.warn('Не удалось загрузить данные черт для '+ch,error);
+    return null;
+   });
  }
  return strokeDataPromises[ch];
 }
