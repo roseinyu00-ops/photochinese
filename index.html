@@ -2615,6 +2615,34 @@ body.dark-theme .admin-profile-modal-card{background:#3d3034;border-color:#63485
 
 body.dark-theme .profile-owner-badge{background:linear-gradient(110deg,#604b3d,#62434c);color:#ffe1e8}body.dark-theme .admin-hero{background:linear-gradient(125deg,#3d3034,#49343c,#40354b);border-color:#76545d}body.dark-theme .admin-owner-mark{background:#49383d;color:#ffe1e8;border-color:#76545d}body.dark-theme .admin-stat,body.dark-theme .admin-user-row,body.dark-theme .admin-search-wrap,body.dark-theme .admin-user-tools select{background:#3d3034;border-color:#634850}body.dark-theme .admin-search-wrap input,body.dark-theme .admin-user-tools select{color:#fff1ed}body.dark-theme .admin-users-empty{border-color:#76545d;color:#e8c9d0}body.dark-theme .admin-stat strong,body.dark-theme .admin-user-name{color:#fff1ed}body.dark-theme .admin-status{background:#49383d;color:#e8c9d0}
 @media(max-width:560px){.admin-hero{align-items:flex-start;flex-direction:column;padding:20px}.admin-stats{grid-template-columns:1fr 1fr}.admin-stat:last-child{grid-column:1/-1}.admin-section-head{align-items:flex-start;flex-direction:column}.admin-section-head button{width:100%}.admin-user-tools{grid-template-columns:1fr}.admin-list-summary{align-items:flex-start;flex-direction:column}.admin-users-shown{align-self:flex-end}}
+
+/* First-visit welcome */
+.pc-welcome-backdrop{position:fixed;inset:0;z-index:100100;display:grid;place-items:center;padding:18px;background:rgba(48,31,38,.58);backdrop-filter:blur(7px)}
+.pc-welcome-backdrop[hidden]{display:none!important}
+.pc-welcome-card{position:relative;width:min(100%,520px);max-height:min(88vh,720px);overflow:auto;padding:clamp(24px,5vw,38px);border:1px solid #f0dce2;border-radius:26px;background:linear-gradient(145deg,#fffdfb 0%,#fff5f7 100%);color:#60464d;box-shadow:0 24px 90px rgba(42,22,30,.24);text-align:left}
+.pc-welcome-mark{display:grid;place-items:center;width:54px;height:54px;margin-bottom:20px;border:2px solid #60464d;border-radius:17px;font-size:25px;font-weight:800;background:#fff}
+.pc-welcome-eyebrow{margin:0 0 9px;color:#c8798d;font-size:11px;font-weight:800;letter-spacing:.16em}
+.pc-welcome-card h2{margin:0 0 12px;font-size:clamp(25px,5vw,33px);line-height:1.15;letter-spacing:-.7px;color:inherit}
+.pc-welcome-intro{margin:0 0 22px;color:#88757b;font-size:15px;line-height:1.65}
+.pc-welcome-features{display:grid;gap:11px;margin:0 0 25px;padding:0;list-style:none}
+.pc-welcome-features li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #f1e3e6;border-radius:15px;background:rgba(255,255,255,.78)}
+.pc-welcome-number{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:9px;background:#f8dce3;color:#9a5b6b;font-size:12px;font-weight:800}
+.pc-welcome-features strong{display:block;margin:1px 0 2px;font-size:14px;color:#60464d}
+.pc-welcome-features small{display:block;color:#98858a;font-size:12px;line-height:1.45}
+.pc-welcome-actions{display:flex;flex-wrap:wrap;gap:10px}
+.pc-welcome-primary,.pc-welcome-secondary{min-height:44px;padding:11px 18px;border-radius:13px;font-weight:700}
+.pc-welcome-primary{background:#e98da1;color:#fff;box-shadow:0 6px 16px rgba(233,141,161,.23)}
+.pc-welcome-secondary{background:#fff;color:#806a71;border:1px solid #efdee3}
+.pc-welcome-primary:focus-visible,.pc-welcome-secondary:focus-visible{outline:3px solid #bd7185;outline-offset:3px}
+body.dark-theme .pc-welcome-card{background:linear-gradient(145deg,#3d3034,#49343c);border-color:#76545d;color:#fff1ed}
+body.dark-theme .pc-welcome-intro,body.dark-theme .pc-welcome-features small{color:#d0b9c0}
+body.dark-theme .pc-welcome-mark{background:#49383d;border-color:#f3dce3;color:#fff1ed}
+body.dark-theme .pc-welcome-features li{background:#49383d;border-color:#76545d}
+body.dark-theme .pc-welcome-features strong{color:#fff1ed}
+body.dark-theme .pc-welcome-number{background:#62434c;color:#ffe1e8}
+body.dark-theme .pc-welcome-secondary{background:#49383d;color:#fff1ed;border-color:#76545d}
+@media(max-width:480px){.pc-welcome-card{padding:23px 19px;border-radius:21px}.pc-welcome-actions{flex-direction:column}.pc-welcome-primary,.pc-welcome-secondary{width:100%}}
+
 </style>
 <style>
 .learning-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -3667,6 +3695,25 @@ body.dark-theme .security-status,body.dark-theme .security-secret{background:#49
 </style>
 </head>
 <body>
+
+<div class="pc-welcome-backdrop" id="pcWelcome" hidden>
+  <section class="pc-welcome-card" role="dialog" aria-modal="true" aria-labelledby="pcWelcomeTitle" aria-describedby="pcWelcomeIntro">
+    <div class="pc-welcome-mark" aria-hidden="true">文</div>
+    <p class="pc-welcome-eyebrow">A LITTLE HELLO FROM PHOTOCHINESE</p>
+    <h2 id="pcWelcomeTitle">Привет! Добро пожаловать в PhotoChinese</h2>
+    <p class="pc-welcome-intro" id="pcWelcomeIntro">Здесь китайский становится понятнее шаг за шагом: разбирай иероглифы, учись писать их и постепенно расширяй словарный запас.</p>
+    <ul class="pc-welcome-features">
+      <li><span class="pc-welcome-number">01</span><span><strong>Изучай иероглифы</strong><small>Смотри пиньинь, значения, ключи и состав символов.</small></span></li>
+      <li><span class="pc-welcome-number">02</span><span><strong>Тренируйся и проходи HSK</strong><small>Практикуй написание, грамматику и лексику на своём уровне.</small></span></li>
+      <li><span class="pc-welcome-number">03</span><span><strong>Собирай свой словарь</strong><small>Сохраняй слова и возвращайся к ним во время повторения.</small></span></li>
+    </ul>
+    <div class="pc-welcome-actions">
+      <button class="pc-welcome-primary" id="pcWelcomeStart" type="button">Начать изучение</button>
+      <button class="pc-welcome-secondary" id="pcWelcomeLater" type="button">Позже</button>
+    </div>
+  </section>
+</div>
+
 <div class="app">
 <header>
   <div class="brand">
@@ -8987,6 +9034,41 @@ window.addEventListener("keydown", function(event) {
   })();
   // Инициализируем Hanzi Writer только после открытия вкладки: скрытый контейнер
   // не имеет размеров в момент первой отрисовки и может оставить пустое поле.
+})();
+</script>
+
+
+<script>
+(() => {
+  const STORAGE_KEY = "photoChineseWelcomeSeen_v1";
+  function initPhotoChineseWelcome() {
+    const modal = document.getElementById("pcWelcome");
+    const start = document.getElementById("pcWelcomeStart");
+    const later = document.getElementById("pcWelcomeLater");
+    if (!modal || !start || !later) return;
+    let alreadySeen = false;
+    try { alreadySeen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (_) {}
+    if (alreadySeen) return;
+    const close = () => {
+      try { localStorage.setItem(STORAGE_KEY, "1"); } catch (_) {}
+      modal.hidden = true;
+    };
+    start.addEventListener("click", close);
+    later.addEventListener("click", close);
+    modal.addEventListener("click", event => {
+      if (event.target === modal) close();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !modal.hidden) close();
+    });
+    modal.hidden = false;
+    start.focus({preventScroll:true});
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPhotoChineseWelcome, {once:true});
+  } else {
+    initPhotoChineseWelcome();
+  }
 })();
 </script>
 
