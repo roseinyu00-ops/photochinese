@@ -5095,9 +5095,14 @@ async function loadCharacterStructureData(){
 const strokeDataPromises=Object.create(null);
 const STROKE_DATA_URL='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
 function loadStrokeData(ch){
- if(!window.HanziWriter || typeof HanziWriter.loadCharacterData!=='function') return Promise.resolve(null);
  if(!strokeDataPromises[ch]){
-  strokeDataPromises[ch]=HanziWriter.loadCharacterData(ch)
+  // Загружаем JSON напрямую из пакета данных Hanzi Writer. Это не зависит
+  // от внутреннего загрузчика библиотеки и явно проверяет HTTP-ответ.
+  strokeDataPromises[ch]=fetch(STROKE_DATA_URL+encodeURIComponent(ch)+'.json',{cache:'force-cache'})
+   .then(response=>{
+    if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке '+ch);
+    return response.json();
+   })
    .then(data=>{
     if(!data || !Array.isArray(data.strokes) || !data.strokes.length) throw new Error('В ответе нет данных о чертах');
     return data;
