@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "photochinese-v54";
+const CACHE_NAME = "photochinese-v55";
 
 const FILES_TO_CACHE = [
   "./",
