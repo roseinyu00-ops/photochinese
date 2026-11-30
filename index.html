@@ -8669,7 +8669,7 @@ window.addEventListener("keydown", function(event) {
     window.photoChineseWritingReady=false;
     demo.innerHTML='';quiz.innerHTML='';writingDemo=null;writingQuiz=null;
     feedback.textContent='Загружаем данные о чертах…';
-    if(!window.HanziWriter || typeof HanziWriter.create!=='function' || typeof HanziWriter.loadCharacterData!=='function'){
+    if(!window.HanziWriter || typeof HanziWriter.create!=='function'){
       feedback.textContent='Модуль написания не загрузился. Обнови страницу и попробуй ещё раз.';
       return;
     }
