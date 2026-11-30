@@ -8658,13 +8658,30 @@ window.addEventListener("keydown", function(event) {
   renderWritingWordResults();
   if(typeof dictionaryPromise!=='undefined' && dictionaryPromise?.then)dictionaryPromise.then(renderWritingWordResults).catch(()=>{});
   let writingDemo=null, writingQuiz=null, writingCharacter='爱', writingStrokeCount=0;
+  let writingLoadToken=0;
   const input=document.getElementById('writingCharacter');
   const demo=document.getElementById('writingDemoCanvas');
   const quiz=document.getElementById('writingQuizCanvas');
   const feedback=document.getElementById('writingFeedback');
-  function validCharacter(value){return [...value.trim()].length===1 && /\p{Script=Han}/u.test(value.trim());}
+  function validCharacter(value){return [...value.trim()].length===1 && /\\p{Script=Han}/u.test(value.trim());}
+  function createWritingDataLoader(initialCharacter,initialData){
+    return (ch,onLoad,onError)=>{
+      if(ch===initialCharacter){
+        // Передаём уже проверенные данные без повторного сетевого запроса.
+        Promise.resolve().then(()=>onLoad(initialData));
+        return;
+      }
+      loadStrokeData(ch).then(data=>{
+        if(data)onLoad(data);
+        else if(typeof onError==='function')onError(new Error('Не удалось загрузить данные иероглифа '+ch));
+      }).catch(error=>{
+        if(typeof onError==='function')onError(error);
+      });
+    };
+  }
   async function loadWritingCharacter(){
     if(!validCharacter(input.value)){feedback.textContent='Введи один китайский иероглиф.';return;}
+    const token=++writingLoadToken;
     writingCharacter=input.value.trim();
     window.photoChineseWritingReady=false;
     demo.innerHTML='';quiz.innerHTML='';writingDemo=null;writingQuiz=null;
@@ -8675,27 +8692,31 @@ window.addEventListener("keydown", function(event) {
     }
     try{
       const data=await loadStrokeData(writingCharacter);
-      if(!data || !data.strokes?.length){
-        feedback.textContent='Не удалось загрузить черты этого иероглифа. Проверь подключение и попробуй ещё раз.';
+      if(token!==writingLoadToken)return;
+      if(!data || !Array.isArray(data.strokes) || !data.strokes.length){
+        feedback.textContent='Для этого иероглифа не найдены данные о чертах. Попробуй другой знак.';
         return;
       }
-      const charDataLoader=(ch,onLoad,onError)=>{
-        loadStrokeData(ch).then(result=>{
-          if(result)onLoad(result);
-          else if(typeof onError==='function')onError(new Error('Не удалось загрузить данные иероглифа '+ch));
-        }).catch(error=>{
-          if(typeof onError==='function')onError(error);
-        });
-      };
       writingStrokeCount=data.strokes.length;
-      writingDemo=HanziWriter.create(demo,writingCharacter,{width:220,height:220,padding:12,showOutline:true,showCharacter:true,strokeAnimationSpeed:1,delayBetweenStrokes:260,charDataLoader,onLoadCharDataError:error=>{
-        console.warn('Hanzi Writer demo error:',error);
-        feedback.textContent='Не получилось отобразить иероглиф. Попробуй выбрать его ещё раз.';
-      }});
-      window.photoChineseWritingReady=true;
-      feedback.textContent='Иероглиф загружен. Анимация начнётся автоматически — затем нажми «Начать практику».';
-      writingDemo.animateCharacter();
+      const charDataLoader=createWritingDataLoader(writingCharacter,data);
+      writingDemo=HanziWriter.create(demo,writingCharacter,{
+        width:220,height:220,padding:12,showOutline:true,showCharacter:true,
+        strokeAnimationSpeed:1,delayBetweenStrokes:260,charDataLoader,
+        onLoadCharDataSuccess:()=>{
+          if(token!==writingLoadToken)return;
+          window.photoChineseWritingReady=true;
+          feedback.textContent='Иероглиф загружен. Анимация начнётся автоматически — затем нажми «Начать практику».';
+          writingDemo.animateCharacter();
+        },
+        onLoadCharDataError:error=>{
+          if(token!==writingLoadToken)return;
+          console.warn('Hanzi Writer demo error:',error);
+          window.photoChineseWritingReady=false;
+          feedback.textContent='Не получилось отобразить иероглиф. Проверь подключение и попробуй ещё раз.';
+        }
+      });
     }catch(error){
+      if(token!==writingLoadToken)return;
       console.error('Ошибка запуска тренажёра иероглифов:',error);
       feedback.textContent='Тренажёр не смог отобразить иероглиф. Попробуй выбрать его ещё раз.';
     }
@@ -8708,22 +8729,45 @@ window.addEventListener("keydown", function(event) {
   });
   input.addEventListener('keydown',event=>{if(event.key==='Enter')loadWritingCharacter();});
   document.getElementById('writingPlayDemo').addEventListener('click',()=>{
-    if(writingDemo){writingDemo.animateCharacter();feedback.textContent='Посмотри на порядок и направление каждой черты.';}
-    else feedback.textContent='Сначала выбери иероглиф с доступными данными.';
+    if(writingDemo && window.photoChineseWritingReady){writingDemo.animateCharacter();feedback.textContent='Посмотри на порядок и направление каждой черты.';}
+    else feedback.textContent='Сначала дождись загрузки иероглифа.';
   });
   document.getElementById('writingStartPractice').addEventListener('click',async()=>{
-    if(!writingDemo){await loadWritingCharacter();if(!writingDemo)return;}
+    if(!window.photoChineseWritingReady || !writingDemo){
+      await loadWritingCharacter();
+      if(!window.photoChineseWritingReady || !writingDemo)return;
+    }
+    const token=writingLoadToken;
     quiz.innerHTML='';writingQuiz=null;
-    feedback.textContent='Пиши черты по очереди. Следи за направлением и порядком.';
-    writingQuiz=HanziWriter.create(quiz,writingCharacter,{width:220,height:220,padding:12,showOutline:false,showCharacter:false,showHintAfterMisses:2,highlightOnComplete:true,charDataLoader:(ch,onLoad,onError)=>loadStrokeData(ch).then(result=>{if(result)onLoad(result);else if(typeof onError==='function')onError(new Error('Не удалось загрузить данные иероглифа '+ch));}).catch(error=>{if(typeof onError==='function')onError(error);}),onLoadCharDataError:error=>{console.warn('Hanzi Writer quiz error:',error);feedback.textContent='Не удалось загрузить поле практики. Попробуй ещё раз.';}});
-    writingQuiz.quiz({onComplete:summary=>{
-      
-      feedback.textContent='Отлично! Ты завершила практику для '+writingCharacter+'. Правильных черт: '+(summary.totalCorrectStrokes||writingStrokeCount)+'/'+writingStrokeCount+'. Можешь повторить ещё раз или выбрать другой знак.';
-    },onMistake:(strokeData,strokeNum)=>{
-      feedback.textContent='Попробуй ещё раз: проверь направление и место начала черты.';
-    },onCorrectStroke:(strokeData,strokeNum)=>{
-      feedback.textContent='Верно! Черта '+(strokeNum+1)+' выполнена правильно.';
-    }});
+    feedback.textContent='Подготавливаем поле для практики…';
+    let quizStarted=false;
+    const startQuiz=()=>{
+      if(quizStarted || token!==writingLoadToken || !writingQuiz)return;
+      quizStarted=true;
+      feedback.textContent='Пиши черты по очереди. Следи за направлением и порядком.';
+      writingQuiz.quiz({
+        onComplete:()=>{
+          feedback.textContent='Отлично! Практика для '+writingCharacter+' завершена. Правильных черт: '+writingStrokeCount+'/'+writingStrokeCount+'. Можешь повторить ещё раз или выбрать другой знак.';
+        },
+        onMistake:()=>{
+          feedback.textContent='Попробуй ещё раз: проверь направление и место начала черты.';
+        },
+        onCorrectStroke:stroke=>{
+          const strokeNum=stroke && Number.isFinite(stroke.strokeNum)?stroke.strokeNum:null;
+          feedback.textContent=strokeNum===null?'Верно! Продолжай писать следующую черту.':'Верно! Черта '+(strokeNum+1)+' выполнена правильно.';
+        }
+      });
+    };
+    writingQuiz=HanziWriter.create(quiz,writingCharacter,{
+      width:220,height:220,padding:12,showOutline:false,showCharacter:false,
+      showHintAfterMisses:2,highlightOnComplete:true,
+      charDataLoader:createWritingDataLoader(writingCharacter,{strokes:[]}),
+      onLoadCharDataSuccess:startQuiz,
+      onLoadCharDataError:error=>{
+        console.warn('Hanzi Writer quiz error:',error);
+        feedback.textContent='Не удалось загрузить поле практики. Попробуй ещё раз.';
+      }
+    });
   });
   // Мини-игры PhotoChinese — расширенный банк HSK 1–6 + личная лексика
   (function initMiniGames(){
