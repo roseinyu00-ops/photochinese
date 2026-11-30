@@ -5095,13 +5095,9 @@ async function loadCharacterStructureData(){
 const strokeDataPromises=Object.create(null);
 const STROKE_DATA_URL='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
 function loadStrokeData(ch){
- if(!window.HanziWriter || !HanziWriter.loadCharacterData) return Promise.resolve(null);
+ if(!window.HanziWriter || typeof HanziWriter.loadCharacterData!=='function') return Promise.resolve(null);
  if(!strokeDataPromises[ch]){
-  strokeDataPromises[ch]=fetch(STROKE_DATA_URL+encodeURIComponent(ch)+'.json',{cache:'force-cache'})
-   .then(response=>{
-    if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке данных черт');
-    return response.json();
-   })
+  strokeDataPromises[ch]=HanziWriter.loadCharacterData(ch)
    .then(data=>{
     if(!data || !Array.isArray(data.strokes) || !data.strokes.length) throw new Error('В ответе нет данных о чертах');
     return data;
@@ -8668,13 +8664,36 @@ window.addEventListener("keydown", function(event) {
     window.photoChineseWritingReady=false;
     demo.innerHTML='';quiz.innerHTML='';writingDemo=null;writingQuiz=null;
     feedback.textContent='Загружаем данные о чертах…';
-    if(!window.HanziWriter){feedback.textContent='Модуль написания не загрузился. Проверь подключение к интернету.';return;}
-    const data=await loadStrokeData(writingCharacter);
-    if(!data || !data.strokes?.length){feedback.textContent='Для этого иероглифа пока не удалось найти данные о порядке черт.';return;}
-    writingStrokeCount=data.strokes.length;
-    writingDemo=HanziWriter.create('writingDemoCanvas',writingCharacter,{width:220,height:220,padding:12,showOutline:true,showCharacter:true,strokeAnimationSpeed:1,delayBetweenStrokes:260,charDataLoader:(ch,done)=>loadStrokeData(ch).then(result=>{if(result)done(result);})});
-    feedback.textContent='Готово! Сначала посмотри анимацию, затем попробуй написать знак самостоятельно.';
-    window.photoChineseWritingReady=true;
+    if(!window.HanziWriter || typeof HanziWriter.create!=='function' || typeof HanziWriter.loadCharacterData!=='function'){
+      feedback.textContent='Модуль написания не загрузился. Обнови страницу и попробуй ещё раз.';
+      return;
+    }
+    try{
+      const data=await loadStrokeData(writingCharacter);
+      if(!data || !data.strokes?.length){
+        feedback.textContent='Не удалось загрузить черты этого иероглифа. Проверь подключение и попробуй ещё раз.';
+        return;
+      }
+      const charDataLoader=(ch,onLoad,onError)=>{
+        loadStrokeData(ch).then(result=>{
+          if(result)onLoad(result);
+          else if(typeof onError==='function')onError(new Error('Не удалось загрузить данные иероглифа '+ch));
+        }).catch(error=>{
+          if(typeof onError==='function')onError(error);
+        });
+      };
+      writingStrokeCount=data.strokes.length;
+      writingDemo=HanziWriter.create(demo,writingCharacter,{width:220,height:220,padding:12,showOutline:true,showCharacter:true,strokeAnimationSpeed:1,delayBetweenStrokes:260,charDataLoader,onLoadCharDataError:error=>{
+        console.warn('Hanzi Writer demo error:',error);
+        feedback.textContent='Не получилось отобразить иероглиф. Попробуй выбрать его ещё раз.';
+      }});
+      window.photoChineseWritingReady=true;
+      feedback.textContent='Иероглиф загружен. Анимация начнётся автоматически — затем нажми «Начать практику».';
+      writingDemo.animateCharacter();
+    }catch(error){
+      console.error('Ошибка запуска тренажёра иероглифов:',error);
+      feedback.textContent='Тренажёр не смог отобразить иероглиф. Попробуй выбрать его ещё раз.';
+    }
   }
   document.getElementById('writingLoadCharacter').textContent='Выбрать слово';
   document.getElementById('writingLoadCharacter').addEventListener('click',()=>{
@@ -8691,7 +8710,7 @@ window.addEventListener("keydown", function(event) {
     if(!writingDemo){await loadWritingCharacter();if(!writingDemo)return;}
     quiz.innerHTML='';writingQuiz=null;
     feedback.textContent='Пиши черты по очереди. Следи за направлением и порядком.';
-    writingQuiz=HanziWriter.create('writingQuizCanvas',writingCharacter,{width:220,height:220,padding:12,showOutline:false,showCharacter:false,showHintAfterMisses:2,highlightOnComplete:true,charDataLoader:(ch,done)=>loadStrokeData(ch).then(result=>{if(result)done(result);})});
+    writingQuiz=HanziWriter.create(quiz,writingCharacter,{width:220,height:220,padding:12,showOutline:false,showCharacter:false,showHintAfterMisses:2,highlightOnComplete:true,charDataLoader:(ch,onLoad,onError)=>loadStrokeData(ch).then(result=>{if(result)onLoad(result);else if(typeof onError==='function')onError(new Error('Не удалось загрузить данные иероглифа '+ch));}).catch(error=>{if(typeof onError==='function')onError(error);}),onLoadCharDataError:error=>{console.warn('Hanzi Writer quiz error:',error);feedback.textContent='Не удалось загрузить поле практики. Попробуй ещё раз.';}});
     writingQuiz.quiz({onComplete:summary=>{
       
       feedback.textContent='Отлично! Ты завершила практику для '+writingCharacter+'. Правильных черт: '+(summary.totalCorrectStrokes||writingStrokeCount)+'/'+writingStrokeCount+'. Можешь повторить ещё раз или выбрать другой знак.';
