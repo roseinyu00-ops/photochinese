@@ -8579,7 +8579,7 @@ window.addEventListener("keydown", function(event) {
     document.querySelectorAll('.learning-view').forEach(view=>{
       view.hidden=view.id!=='learningView-'+name;
     });
-    if(name==='writing' && !window.photoChineseWritingReady) loadWritingCharacter();
+    if(name==='writing' && !window.photoChineseWritingReady) requestAnimationFrame(()=>{ if(!window.photoChineseWritingReady) loadWritingCharacter(); });
   }
   tabs.forEach(tab=>tab.addEventListener('click',()=>showLearningView(tab.dataset.learningView)));
   window.photoChineseShowLearningView=showLearningView;
@@ -8923,7 +8923,8 @@ window.addEventListener("keydown", function(event) {
     if(levelSelect)levelSelect.addEventListener('change',()=>{refreshPool();score=0;streak=0;start(mode);});
     refreshPool();updateTotal();start('build');
   })();
-  loadWritingCharacter();
+  // Инициализируем Hanzi Writer только после открытия вкладки: скрытый контейнер
+  // не имеет размеров в момент первой отрисовки и может оставить пустое поле.
 })();
 </script>
 
