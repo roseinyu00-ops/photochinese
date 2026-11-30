@@ -8657,7 +8657,7 @@ window.addEventListener("keydown", function(event) {
   });
   renderWritingWordResults();
   if(typeof dictionaryPromise!=='undefined' && dictionaryPromise?.then)dictionaryPromise.then(renderWritingWordResults).catch(()=>{});
-  let writingDemo=null, writingQuiz=null, writingCharacter='爱', writingStrokeCount=0;
+  let writingDemo=null, writingQuiz=null, writingCharacter='爱', writingStrokeCount=0, writingCharacterData=null;
   let writingLoadToken=0;
   const input=document.getElementById('writingCharacter');
   const demo=document.getElementById('writingDemoCanvas');
@@ -8684,6 +8684,7 @@ window.addEventListener("keydown", function(event) {
     const token=++writingLoadToken;
     writingCharacter=input.value.trim();
     window.photoChineseWritingReady=false;
+    writingCharacterData=null;
     demo.innerHTML='';quiz.innerHTML='';writingDemo=null;writingQuiz=null;
     feedback.textContent='Загружаем данные о чертах…';
     if(!window.HanziWriter || typeof HanziWriter.create!=='function'){
@@ -8698,22 +8699,27 @@ window.addEventListener("keydown", function(event) {
         return;
       }
       writingStrokeCount=data.strokes.length;
+      writingCharacterData=data;
       const charDataLoader=createWritingDataLoader(writingCharacter,data);
-      writingDemo=HanziWriter.create(demo,writingCharacter,{
-        width:220,height:220,padding:12,showOutline:true,showCharacter:true,
-        strokeAnimationSpeed:1,delayBetweenStrokes:260,charDataLoader,
-        onLoadCharDataSuccess:()=>{
-          if(token!==writingLoadToken)return;
-          window.photoChineseWritingReady=true;
-          feedback.textContent='Иероглиф загружен. Анимация начнётся автоматически — затем нажми «Начать практику».';
-          writingDemo.animateCharacter();
-        },
-        onLoadCharDataError:error=>{
-          if(token!==writingLoadToken)return;
-          console.warn('Hanzi Writer demo error:',error);
-          window.photoChineseWritingReady=false;
-          feedback.textContent='Не получилось отобразить иероглиф. Проверь подключение и попробуй ещё раз.';
-        }
+      await new Promise((resolve,reject)=>{
+        writingDemo=HanziWriter.create(demo,writingCharacter,{
+          width:220,height:220,padding:12,showOutline:true,showCharacter:true,
+          strokeAnimationSpeed:1,delayBetweenStrokes:260,charDataLoader,
+          onLoadCharDataSuccess:()=>{
+            if(token!==writingLoadToken){resolve();return;}
+            window.photoChineseWritingReady=true;
+            feedback.textContent='Иероглиф загружен. Анимация начнётся автоматически — затем нажми «Начать практику».';
+            writingDemo.animateCharacter();
+            resolve();
+          },
+          onLoadCharDataError:error=>{
+            if(token!==writingLoadToken){resolve();return;}
+            console.warn('Hanzi Writer demo error:',error);
+            window.photoChineseWritingReady=false;
+            feedback.textContent='Не получилось отобразить иероглиф. Проверь подключение и попробуй ещё раз.';
+            reject(error instanceof Error?error:new Error('Hanzi Writer не смог загрузить данные иероглифа'));
+          }
+        });
       });
     }catch(error){
       if(token!==writingLoadToken)return;
@@ -8761,7 +8767,7 @@ window.addEventListener("keydown", function(event) {
     writingQuiz=HanziWriter.create(quiz,writingCharacter,{
       width:220,height:220,padding:12,showOutline:false,showCharacter:false,
       showHintAfterMisses:2,highlightOnComplete:true,
-      charDataLoader:createWritingDataLoader(writingCharacter,{strokes:[]}),
+      charDataLoader:createWritingDataLoader(writingCharacter,writingCharacterData),
       onLoadCharDataSuccess:startQuiz,
       onLoadCharDataError:error=>{
         console.warn('Hanzi Writer quiz error:',error);
