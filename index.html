@@ -8663,7 +8663,7 @@ window.addEventListener("keydown", function(event) {
   const demo=document.getElementById('writingDemoCanvas');
   const quiz=document.getElementById('writingQuizCanvas');
   const feedback=document.getElementById('writingFeedback');
-  function validCharacter(value){return [...value.trim()].length===1 && /\\p{Script=Han}/u.test(value.trim());}
+  function validCharacter(value){return [...value.trim()].length===1 && /\p{Script=Han}/u.test(value.trim());}
   function createWritingDataLoader(initialCharacter,initialData){
     return (ch,onLoad,onError)=>{
       if(ch===initialCharacter){
